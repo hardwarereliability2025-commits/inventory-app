@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Inventory System</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- XLSX for Export to Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d6efd">
+</head>
+<body>
+
+  <!-- ===== Modern LOGIN ===== -->
+  <div class="login-shell" id="loginPage" aria-label="Login">
+    <div class="login-card">
+      <div class="brand-chip">Inventory</div>
+      <h1 class="login-title">USER LOGIN</h1>
+      <p class="login-sub">Sign in to access your inventory dashboard</p>
+
+      <!-- Username -->
+      <label class="field" for="username">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 21a8 8 0 0 0-16 0"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <input id="username" type="text" placeholder="Username" autocomplete="username"/>
+      </label>
+
+      <!-- Password -->
+      <label class="field" for="password">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="11" width="17" height="10" rx="2.5"></rect>
+          <path d="M7.5 11V7.8a4.5 4.5 0 0 1 9 0V11"/>
+        </svg>
+        <input id="password" type="password" placeholder="Password" autocomplete="current-password"/>
+        <button class="eye-btn" type="button" id="togglePwd" aria-label="Show or hide password">
+          <svg id="eyeIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+            <circle cx="12" cy="12" r="3.5"/>
+          </svg>
+        </button>
+      </label>
+
+      <button class="login-btn" id="loginBtn">LOGIN</button>
+      <p id="errorMsg" class="error"></p>
+    </div>
+  </div>
+
+  <!-- ===== APP SHELL (visible after login) ===== -->
+  <div id="appShell" class="app-shell">
+    <!-- Top Navigation -->
+    <header class="topnav">
+      <div class="brand">Inventory</div>
+      <nav class="menu">
+        <a class="nav-link" data-route="dashboard" href="#dashboard">Dashboard</a>
+        <a class="nav-link" data-route="stock" href="#stock">Overall Stock</a>
+        <a class="nav-link" data-route="add" href="#add">Add Inventory</a>
+        <a class="nav-link" data-route="remove" href="#remove">Remove Inventory</a>
+        <a class="nav-link" data-route="transactions" href="#transactions">Transactions</a>
+      </nav>
+      <div class="spacer"></div>
+      <div id="userChip" class="user-chip" title="Logged in user"></div>
+      <button class="logout-btn" id="logoutBtn">Logout</button>
+    </header>
+
+    <!-- Page Container -->
+    <main id="pageContainer">
+
+      <!-- ===== PAGE: Dashboard ===== -->
+      <section id="page-dashboard" class="page">
+        <h2 class="page-title">Dashboard</h2>
+
+        <div class="dashboard">
+          <div class="card">
+            <h3>Total Items</h3>
+            <p id="totalItems">0</p>
+          </div>
+          <div class="card">
+            <h3>Total Quantity</h3>
+            <p id="totalQuantity">0</p>
+          </div>
+          <!-- NEW KPI CARD -->
+          <div class="card">
+            <h3>Total Cost (INR)</h3>
+            <p id="totalCost">₹0</p>
+          </div>
+        </div>
+
+        <div class="block">
+          <h3>Stock Graph</h3>
+          <canvas id="stockChart" height="130"></canvas>
+        </div>
+
+        <div class="block">
+          <h3>Monthly Consumption</h3>
+          <canvas id="monthlyChart" height="130"></canvas>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: Overall Stock ===== -->
+      <section id="page-stock" class="page">
+        <h2 class="page-title">Overall Stock</h2>
+
+        <!-- Search Bar + Export -->
+        <div class="toolbar">
+          <input type="text" id="stockSearch" placeholder="Search by Item Name or Part Number..." />
+          <span class="hint">Type to filter results</span>
+          <button id="exportBtn" class="export-btn" type="button">Export to Excel</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Part Number</th>
+              <th>UOM</th>
+              <th>Quantity</th>
+              <th>Cost (INR)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="stockTable"></tbody>
+        </table>
+      </section>
+
+      <!-- ===== PAGE: Add Inventory ===== -->
+      <section id="page-add" class="page">
+        <h2 class="page-title">Add Inventory</h2>
+        <div class="form">
+          <input type="text" id="addName" placeholder="Item Name" required>
+          <input type="text" id="addPart" placeholder="Item Part Number (optional)">
+          <input type="number" id="addQty" placeholder="Qty" min="1" required>
+          <input type="text" id="addUom" placeholder="UOM" required>
+          <input type="number" id="addCost" placeholder="Cost (INR) - optional" min="0" step="0.01">
+          <!-- MANDATORY NOW -->
+          <input type="text" id="addBy" placeholder="Added by (required)" required>
+          <button id="addBtn">Submit</button>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: Remove Inventory ===== -->
+      <section id="page-remove" class="page">
+        <h2 class="page-title">Remove Inventory</h2>
+        <div class="form">
+          <input type="text" id="removeName" placeholder="Item Name" required>
+          <input type="text" id="removePart" placeholder="Item Part Number (optional)">
+          <input type="number" id="removeQty" placeholder="Qty" min="1" required>
+          <input type="text" id="removeUom" placeholder="UOM" required>
+          <input type="number" id="removeCost" placeholder="Cost (INR) - optional" min="0" step="0.01">
+          <!-- MANDATORY NOW -->
+          <input type="text" id="removeBy" placeholder="Removed by (required)" required>
+          <button id="removeBtn">Submit</button>
+        </div>
+      </section>
+
+      <!-- ===== PAGE: Transactions ===== -->
+      <section id="page-transactions" class="page">
+        <h2 class="page-title">Transaction History</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Date & Time</th>
+              <th>Type</th>
+              <th>Item</th>
+              <th>Part No.</th>
+              <th>Qty</th>
+              <th>UOM</th>
+              <th>Cost (INR)</th>
+              <th>By</th>
+            </tr>
+          </thead>
+          <tbody id="transactionTable"></tbody>
+        </table>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(console.error);
+  });
+}
+</script>
+</body>
+</html>
